@@ -9,7 +9,8 @@
 1. [Apri l’app](https://pdf2study.fitpier2.chatgpt.site) dal telefono o dal computer. Puoi usarla senza registrarti. Per l’uso offline, salva il file HTML sul computer e aprilo con un browser recente. Se GitHub mostra il codice, usa **Download raw file**.
 2. Scegli **Prova un esempio sulla fotosintesi** per esplorare le cinque modalità. Per studiare il tuo materiale, scegli **Carica PDF** o **Incolla testo**.
 3. Leggi la sintesi e prova a completare le frasi senza guardare le risposte. Alla fine puoi ripetere solo le carte da ripassare o i quiz sbagliati.
-4. Scegli **Esporta appunti** per salvare la sintesi, le flashcard e le associazioni in un file di testo. Chiudendo la scheda perdi i progressi.
+4. Con **Rivedi ed esporta carte** puoi correggere o escludere singole carte, poi salvarle in TSV o JSON.
+5. Scegli **Esporta appunti** per salvare la sintesi, le flashcard e le associazioni in un file di testo. Chiudendo la scheda perdi i progressi.
 
 Il file contiene anche il lettore PDF. Funziona offline, senza account, chiavi API o servizi di intelligenza artificiale. L’app elabora il documento in memoria e non lo invia a un server.
 
@@ -33,9 +34,9 @@ The app extracts sentences using PDF.js and the browser’s Italian sentence seg
 
 ### Use the study engine in your project
 
-[Integration guide and examples](INTEGRATION.md) · [Contributor guide](CONTRIBUTING.md)
+[Try the editable flashcards](https://pdf2study.fitpier2.chatgpt.site/#review) · [Integration guide and examples](INTEGRATION.md) · [Contributor guide](CONTRIBUTING.md)
 
-Version 0.2.0 exposes a JavaScript API for turning text or PDF bytes into plain JSON data. Reuse summaries, page references, quiz answer indexes and two-column flashcards without embedding the user interface. The package can be installed from GitHub.
+Version 0.3.0 exposes a JavaScript API for turning text or PDF bytes into plain JSON data. Reuse summaries, page references, quiz answer indexes and two-column flashcards without embedding the user interface. The package can be installed from GitHub.
 
 ### Development
 

@@ -65,11 +65,20 @@
   <div class="demo"><button class="link" id="sample">Prova un esempio sulla fotosintesi</button></div>
 </section>
 <section id="desk" hidden>
-  <div class="bar"><button class="link" id="reset">Nuovo materiale</button><button id="save">Esporta appunti</button></div>
+  <div class="bar"><button class="link" id="reset">Nuovo materiale</button><button id="reviewButton" class="primary">Rivedi ed esporta carte</button><button id="save">Esporta appunti</button></div>
   <h2 id="title" tabindex="-1"></h2>
   <p id="meta"></p>
   <nav aria-label="Strumenti di studio" id="modes"></nav>
   <article class="sheet" id="work" aria-live="polite"></article>
+</section>
+<section id="reviewScreen" hidden>
+  <div class="bar"><button class="link" id="backToStudy">Torna al ripasso</button><a id="apiHelp" class="link" target="_blank" rel="noopener noreferrer" href="https://github.com/uhfra/PDF2Study/blob/main/INTEGRATION.md">Developer guide</a></div>
+  <h2 tabindex="-1" id="reviewTitle">Rivedi le flashcard</h2>
+  <div class="importbar" id="demoImport" hidden>
+    <div><button id="reviewUpload">Choose another PDF</button><input id="reviewFile" type="file" accept=".pdf,application/pdf" hidden></div>
+    <span id="reviewSource" role="status">Sample lesson · Photosynthesis</span>
+  </div>
+  <article class="sheet" id="reviewRoot"></article>
 </section>
 </main>
 <footer><a class="link" href="https://github.com/uhfra/PDF2Study" target="_blank" rel="noopener noreferrer">PDF2Study su GitHub</a><button class="link" id="info">Come funziona</button></footer>

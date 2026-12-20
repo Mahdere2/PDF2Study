@@ -1,3 +1,5 @@
+import {downloadText,editor} from './editor.mjs';
+import {previewPdf} from './review.mjs';
 import {readPdf,study,shuffle} from './study.mjs';
 
 const $ = id => document.getElementById(id);
@@ -51,6 +53,7 @@ function prepare(data,title) {
   material = study(data,size);
   pages = data;
   sessions = {};
+  $('reviewRoot').replaceChildren();
   $('title').textContent = title;
   const empty = pages.filter(p=>!p.text).length;
   $('meta').textContent = (pages[0].page ? pages.length+(pages.length===1?' pagina':' pagine') : 'Testo di studio')
@@ -194,13 +197,7 @@ function saveNotes() {
   const lines=[$('title').textContent,'','SINTESI',...material.summary.map(s=>'['+source(s)+'] '+s.text),
     '','FLASHCARD',...material.cards.map(c=>c.prompt+'\n→ '+c.answer+' ('+source(c)+')\n'),
     'MAPPA',...material.map.map(c=>c.answer+' → '+c.related.join(', '))];
-  const a = element('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
-  a.download = 'PDF2Study-appunti.txt';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  downloadText('PDF2Study-appunti.txt',lines.join('\n'));
 }
 modes.forEach((label,i)=>$('modes').append(button(label,()=>choose(i))));
 $('pdfTab').onclick=()=>inputMode(true);
@@ -211,6 +208,7 @@ $('info').onclick=()=>$('about').showModal();
 $('save').onclick=saveNotes;
 $('reset').onclick=()=>{
   pages=material=sessions=null;
+  $('reviewRoot').replaceChildren();
   work.replaceChildren();
   $('title').textContent=$('meta').textContent=$('notes').value='';
   $('desk').hidden=true;
@@ -225,3 +223,58 @@ $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');upload(e.dataTransfer.files[0]);};
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>e.preventDefault());
+
+function openReview(cards,english=false) {
+  $('home').hidden=$('desk').hidden=true;
+  $('reviewScreen').hidden=false;
+  $('demoImport').hidden=$('apiHelp').hidden=!english;
+  const container=$('reviewRoot');
+  if (english || !container.children.length) editor(container,cards,english);
+  window.scrollTo(0,0);
+  $('reviewTitle').focus({preventScroll:true});
+}
+$('reviewButton').onclick=()=>openReview(material.cards);
+$('backToStudy').onclick=()=>{
+  $('reviewScreen').hidden=true;
+  $('desk').hidden=false;
+  $('reviewButton').focus();
+};
+$('reviewUpload').onclick=()=>$('reviewFile').click();
+$('reviewFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if (!file) return;
+  const status=$('reviewSource');
+  if (!/\.pdf$/i.test(file.name)||file.size>20000000) {
+    status.textContent='Select a PDF up to 20 MB. The previous cards are unchanged.';
+    return;
+  }
+  $('reviewUpload').disabled=true;
+  try {
+    status.textContent='Reading locally…';
+    const pdfjs=await loadReader();
+    const deck=await previewPdf(pdfjs,new Uint8Array(await file.arrayBuffer()),{
+      onProgress:(i,n)=>status.textContent=`Reading page ${i} of ${n}`
+    });
+    openReview(deck.cards,true);
+    status.textContent=file.name;
+  } catch {
+    status.textContent='Could not read this file. Use up to 120 pages of selectable text. Previous cards are unchanged.';
+  } finally { $('reviewUpload').disabled=false; }
+};
+
+if (window.location?.hash==='#review') {
+  document.documentElement.lang='en';
+  document.title='PDF2Study · Flashcard review demo';
+  document.querySelector('.privacy').lastChild.textContent=' On your device only';
+  document.querySelector('footer a').textContent='Source on GitHub';
+  $('info').hidden=true;
+  $('reviewTitle').textContent='Review your flashcards';
+  $('backToStudy').textContent='Open the Italian study app';
+  $('backToStudy').onclick=()=>{window.location.hash='';window.location.reload();};
+  const demo = [
+    {page:1,text:'Chlorophyll absorbs sunlight inside chloroplasts. Plants convert light energy into chemical energy during photosynthesis.'},
+    {page:2,text:'Small pores called stomata regulate gas exchange in leaves. Roots absorb water and minerals from the soil.'}
+  ];
+  openReview(study(demo).cards,true);
+}

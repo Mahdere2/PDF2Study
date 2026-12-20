@@ -87,3 +87,24 @@ a.link{text-decoration:none;font-weight:600}
 select{appearance:none;padding-right:37px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23152849' stroke-width='2'/%3E%3C/svg%3E") right 12px center/16px no-repeat}
 @media(max-width:650px){footer,footer button{font-size:14px}.lead{font-size:16px}.label{font-size:12px}.bar button{font-size:14px}.switch button{padding:10px 6px}}
 @media(max-width:390px){.bar button{padding:10px 6px;font-size:13px}.privacy{max-width:109px;line-height:1.2}}
+.review-actions,.check,.importbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.review-bar{position:sticky;top:0;padding:12px 0;background:white;z-index:1;border-bottom:1px solid var(--line)}
+#reviewRoot{margin:18px 0;padding-top:6px;overflow-wrap:anywhere}
+.draft{padding:16px 0;border-top:1px solid var(--line)}
+.draft .check{font-weight:700;cursor:pointer}
+.check input{accent-color:var(--blue);width:20px;height:20px;margin:0}
+.draft-fields{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.draft-fields label{font-size:14px;color:var(--muted);font-weight:600;min-width:0}
+.draft-fields textarea{display:block;font:400 16px/1.5 system-ui,sans-serif;border:1px solid #becce7;border-radius:10px;min-height:84px;resize:vertical;background:#fafbff;margin:5px 0 10px;padding:12px}
+.draft-fields textarea[aria-invalid=true]{border-color:#b93424}
+.original{font-size:15px;color:var(--muted);border-left:3px solid #ffcc58;padding:3px 12px}
+.original strong{margin-right:10px;color:var(--ink)}
+.importbar{justify-content:space-between;margin:18px 0}
+#reviewTitle{font-size:clamp(34px,6vw,54px)}
+@media(max-width:650px){
+ .draft-fields{grid-template-columns:1fr;gap:4px}
+ .draft-fields label:last-child textarea{min-height:50px;height:52px}
+ .review-actions button{padding:9px}
+ .review-bar{gap:7px}.review-bar strong{font-size:14px}
+ #reviewRoot{padding:6px 14px}.importbar{gap:5px}
+}

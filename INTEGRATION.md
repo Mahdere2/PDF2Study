@@ -61,3 +61,20 @@ Input limits are 120 pages and 500,000 characters, plus 20 MB for PDFs. Empty or
 ## Reporting an integration
 
 If you use the library in an independent open-source project, you can [share a link](https://github.com/uhfra/PDF2Study/issues/new) to the public import or dependency, the problem you solved and any limitations you found. Do not send user data or sample documents containing personal information.
+
+## Optional browser preview
+
+[Try the review screen](https://pdf2study.fitpier2.chatgpt.site/#review) with four example cards or your own file. Pass your configured PDF.js instance and keep the original attachment available even if extraction fails. No cards are saved automatically.
+
+```js
+import {previewPdf, reviewCards} from 'pdf2study/review';
+
+export async function startReview(pdfjs, file) {
+  if (file.size > 20000000) throw new RangeError('PDF exceeds 20 MB');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const deck = await previewPdf(pdfjs, bytes);
+  return reviewCards(deck.cards);
+}
+```
+
+Render `review.items` as editable fields. Use `review.update(0, {answer: 'chloroplasts'})` for a correction or `review.update(0, {include: false})` to skip a card. Restore it with `review.reset(0)`. Enable saving only when `review.count > 0 && review.invalidIndex === -1`. On confirmation, `review.result()` returns the selected cards with `front`, `back`, `page` and the original `source`. Discard the review on cancel. See the [editor implementation](src/editor.mjs).

@@ -22,8 +22,9 @@ function loadReader() {
   }
   return readerPromise;
 }`;
-const bundle = [read('src/study.mjs'),reader,
-  read('src/app.mjs').replace(/^import .*?;\s*/,'')].join('\n');
+// Concatenate the local modules in dependency order for file:// use.
+const inline=name=>read('src/'+name+'.mjs').replace(/^import [^\n]+;[ \t]*$/gm,'');
+const bundle = ['study','deck','review','editor'].map(inline).concat(reader,inline('app')).join('\n');
 if (/<\/script/i.test(bundle)) throw Error('Unexpected HTML closing tag in JavaScript');
 const result = read('src/index.html')
   .replace('/*THEME*/',()=>read('src/theme.css'))

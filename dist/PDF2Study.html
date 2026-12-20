@@ -95,6 +95,27 @@ a.link{text-decoration:none;font-weight:600}
 select{appearance:none;padding-right:37px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23152849' stroke-width='2'/%3E%3C/svg%3E") right 12px center/16px no-repeat}
 @media(max-width:650px){footer,footer button{font-size:14px}.lead{font-size:16px}.label{font-size:12px}.bar button{font-size:14px}.switch button{padding:10px 6px}}
 @media(max-width:390px){.bar button{padding:10px 6px;font-size:13px}.privacy{max-width:109px;line-height:1.2}}
+.review-actions,.check,.importbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.review-bar{position:sticky;top:0;padding:12px 0;background:white;z-index:1;border-bottom:1px solid var(--line)}
+#reviewRoot{margin:18px 0;padding-top:6px;overflow-wrap:anywhere}
+.draft{padding:16px 0;border-top:1px solid var(--line)}
+.draft .check{font-weight:700;cursor:pointer}
+.check input{accent-color:var(--blue);width:20px;height:20px;margin:0}
+.draft-fields{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.draft-fields label{font-size:14px;color:var(--muted);font-weight:600;min-width:0}
+.draft-fields textarea{display:block;font:400 16px/1.5 system-ui,sans-serif;border:1px solid #becce7;border-radius:10px;min-height:84px;resize:vertical;background:#fafbff;margin:5px 0 10px;padding:12px}
+.draft-fields textarea[aria-invalid=true]{border-color:#b93424}
+.original{font-size:15px;color:var(--muted);border-left:3px solid #ffcc58;padding:3px 12px}
+.original strong{margin-right:10px;color:var(--ink)}
+.importbar{justify-content:space-between;margin:18px 0}
+#reviewTitle{font-size:clamp(34px,6vw,54px)}
+@media(max-width:650px){
+ .draft-fields{grid-template-columns:1fr;gap:4px}
+ .draft-fields label:last-child textarea{min-height:50px;height:52px}
+ .review-actions button{padding:9px}
+ .review-bar{gap:7px}.review-bar strong{font-size:14px}
+ #reviewRoot{padding:6px 14px}.importbar{gap:5px}
+}
 </style>
 </head>
 <body>
@@ -154,11 +175,20 @@ select{appearance:none;padding-right:37px;background:white url("data:image/svg+x
   <div class="demo"><button class="link" id="sample">Prova un esempio sulla fotosintesi</button></div>
 </section>
 <section id="desk" hidden>
-  <div class="bar"><button class="link" id="reset">Nuovo materiale</button><button id="save">Esporta appunti</button></div>
+  <div class="bar"><button class="link" id="reset">Nuovo materiale</button><button id="reviewButton" class="primary">Rivedi ed esporta carte</button><button id="save">Esporta appunti</button></div>
   <h2 id="title" tabindex="-1"></h2>
   <p id="meta"></p>
   <nav aria-label="Strumenti di studio" id="modes"></nav>
   <article class="sheet" id="work" aria-live="polite"></article>
+</section>
+<section id="reviewScreen" hidden>
+  <div class="bar"><button class="link" id="backToStudy">Torna al ripasso</button><a id="apiHelp" class="link" target="_blank" rel="noopener noreferrer" href="https://github.com/uhfra/PDF2Study/blob/main/INTEGRATION.md">Developer guide</a></div>
+  <h2 tabindex="-1" id="reviewTitle">Rivedi le flashcard</h2>
+  <div class="importbar" id="demoImport" hidden>
+    <div><button id="reviewUpload">Choose another PDF</button><input id="reviewFile" type="file" accept=".pdf,application/pdf" hidden></div>
+    <span id="reviewSource" role="status">Sample lesson · Photosynthesis</span>
+  </div>
+  <article class="sheet" id="reviewRoot"></article>
 </section>
 </main>
 <footer><a class="link" href="https://github.com/uhfra/PDF2Study" target="_blank" rel="noopener noreferrer">PDF2Study su GitHub</a><button class="link" id="info">Come funziona</button></footer>
@@ -503,6 +533,193 @@ export async function readPdf(pdfjs, bytes, onProgress=()=>{}) {
 }
 
 
+
+// Keep the public result serializable. Don't expose the ranker's tokens or Sets.
+export function createDeck(input, {summarySize=6}={}) {
+  if (!Number.isInteger(summarySize) || summarySize<1 || summarySize>100) {
+    throw new RangeError('summarySize must be an integer from 1 to 100');
+  }
+  const pages = typeof input === 'string' ? [{page:0,text:input}] : input;
+  if (!Array.isArray(pages) || !pages.length || pages.some(p=>
+    !p || typeof p.text!=='string' || !Number.isSafeInteger(p.page) || p.page<0)) {
+    throw new TypeError('Expected text or a nonempty array of {page, text} objects');
+  }
+  if (pages.length>120 || pages.reduce((n,p)=>n+p.text.length,0)>500000) {
+    throw new RangeError('Maximum input is 120 pages and 500,000 characters');
+  }
+  const result = study(pages,summarySize);
+  const passage = ({page,text}) => ({page,text});
+  const card = item => ({...passage(item),prompt:item.prompt,answer:item.answer});
+  return {
+    summary:result.summary.map(passage),
+    cards:result.cards.map(card),
+    quiz:result.quiz.map(item=>({...card(item),choices:item.choices,correctIndex:item.choices.indexOf(item.key)})),
+    associations:result.map.map(item=>({...passage(item),term:item.answer,related:item.related}))
+  };
+}
+
+// Two plain-text columns for flashcard import. Keep HTML interpretation off.
+export function toTsv(deck) {
+  function field(value) {
+    const text = value.replace(/[\t\r\n]+/g,' ').trim();
+    // Protect spreadsheet users and keep leading # from being read as a comment.
+    return /^[=+@#-]/.test(text) ? "'"+text : text;
+  }
+  return deck.cards.map(({page,prompt,answer})=>{
+    const ref = page ? ` (p. ${page})` : '';
+    return field(prompt)+'\t'+field(answer+ref);
+  }).join('\n')+'\n';
+}
+
+// Framework-independent preview. A host decides whether and where to save cards.
+
+
+
+export async function previewPdf(pdfjs,bytes,{onProgress,summarySize=6}={}) {
+  if (!(bytes instanceof Uint8Array)) throw new TypeError('Expected PDF bytes');
+  if (bytes.byteLength>20000000) throw new RangeError('Maximum PDF size is 20 MB');
+  const pages=await readPdf(pdfjs,new Uint8Array(bytes),onProgress);
+  return createDeck(pages,{summarySize});
+}
+
+export function reviewCards(cards) {
+  const originals=cards.map(({prompt,answer,page,text})=>({prompt,answer,page,text}));
+  const drafts=originals.map(c=>({...c,include:true}));
+  function at(index) {
+    if (!Number.isInteger(index)||index<0||index>=drafts.length) throw new RangeError('Invalid card');
+    return drafts[index];
+  }
+  function update(index,changes) {
+    const draft=at(index);
+    for(const key of ['prompt','answer','include']) {
+      if(Object.hasOwn(changes,key) && typeof changes[key]!==typeof draft[key]) {
+        throw new TypeError('Invalid '+key);
+      }
+    }
+    for(const key of ['prompt','answer','include']) {
+      if(Object.hasOwn(changes,key)) draft[key]=changes[key];
+    }
+  }
+  function reset(index) {
+    Object.assign(at(index),originals[index],{include:true});
+  }
+  const invalid=c=>c.include && (!c.prompt.trim()||!c.answer.trim());
+  function result() {
+    if (drafts.some(invalid)) throw new Error('Empty front or back');
+    return drafts.filter(c=>c.include).map(c=>({
+      front:c.prompt.trim(),back:c.answer.trim(),page:c.page,source:c.text
+    }));
+  }
+  return {
+    update,reset,result,
+    get items(){return drafts.map(c=>({...c}));},
+    get count(){return drafts.filter(c=>c.include).length;},
+    get invalidIndex(){return drafts.findIndex(invalid);}
+  };
+}
+
+
+
+
+export function downloadText(name,data,mime='text/plain') {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:mime+';charset=utf-8'}));
+  a.download=name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+
+// Minimal host for the browser adapter. No state persists after a document reset.
+export function editor(root,cards,en=false) {
+  const review=reviewCards(cards);
+  const el=(tag,cls='',text='')=>{
+    const node=document.createElement(tag);
+    node.className=cls;
+    node.textContent=text;
+    return node;
+  };
+  const msg=(it,english)=>en?english:it;
+  const count=el('strong');
+  count.setAttribute('role','status');
+  const json=el('button','','JSON');
+  const tsv=el('button','primary',msg('Scarica TSV','Download TSV'));
+  const actions=el('div','review-actions');
+  const bar=el('div','row review-bar');
+  actions.append(json,tsv);
+  bar.append(count,actions);
+  const help=el('p','hint',msg(
+    'Modifica le carte da esportare. TSV contiene fronte e retro, JSON include anche la fonte. Il ripasso originale rimane invariato.',
+    'Edit or exclude draft cards before export. TSV contains the front and back. JSON also preserves the source and page number.'
+  ));
+  root.replaceChildren(bar,help);
+  const refresh=()=>{
+    const missing=review.invalidIndex;
+    count.textContent=missing>=0 ? msg('Completa la carta ','Complete card ')+(missing+1)
+      : review.count+' / '+cards.length+msg(' selezionate',' selected');
+    count.className=missing>=0?'error':'';
+    tsv.disabled=json.disabled=!review.count||missing>=0;
+  };
+  json.onclick=()=>downloadText('PDF2Study.json',JSON.stringify(review.result(),null,2),'application/json');
+  tsv.onclick=()=>{
+    const chosen=review.result().map(({front,back,page})=>({prompt:front,answer:back,page}));
+    downloadText('PDF2Study.tsv',toTsv({cards:chosen}),'text/tab-separated-values');
+  };
+  cards.forEach((card,index)=>{
+    const box=el('section','draft');
+    const caption=el('div','row');
+    const include=el('input');
+    include.type='checkbox';
+    include.checked=true;
+    const label=el('label','check');
+    label.append(include,el('span','',msg('Carta ','Card ')+(index+1)));
+    const restore=el('button','link',msg('Ripristina','Reset'));
+    restore.setAttribute('aria-label',msg('Ripristina carta ','Reset card ')+(index+1));
+    caption.append(label,restore);
+    const fields=el('div','draft-fields');
+    function input(key,title) {
+      const field=el('label','',title);
+      const area=el('textarea');
+      area.rows=2;
+      area.value=card[key];
+      area.setAttribute('aria-label',title+' '+(index+1));
+      area.oninput=()=>{
+        review.update(index,{[key]:area.value});
+        area.setAttribute('aria-invalid',String(!area.value.trim()));
+        refresh();
+      };
+      field.append(area);
+      fields.append(field);
+      return area;
+    }
+    const front=input('prompt',msg('Fronte','Front'));
+    const back=input('answer',msg('Retro','Back'));
+    const original=el('div','original');
+    original.append(el('strong','',card.page?msg('Pagina ','Page ')+card.page:msg('Appunti','Notes')),el('span','',card.text));
+    const sync=()=>{
+      fields.hidden=original.hidden=!include.checked;
+      review.update(index,{include:include.checked});
+      refresh();
+    };
+    include.onchange=sync;
+    restore.onclick=()=>{
+      review.reset(index);
+      include.checked=true;
+      front.value=card.prompt;
+      back.value=card.answer;
+      for(const field of [front,back]) field.setAttribute('aria-invalid','false');
+      sync();
+      front.focus();
+    };
+    box.append(caption,fields,original);
+    root.append(box);
+  });
+  refresh();
+  return review;
+}
+
+
 let readerPromise;
 function moduleURL(data) {
   const blob = new Blob([Uint8Array.from(atob(data), c=>c.charCodeAt(0))],{type:'text/javascript'});
@@ -517,6 +734,10 @@ function loadReader() {
   }
   return readerPromise;
 }
+
+
+
+
 const $ = id => document.getElementById(id);
 const work = $('work');
 const modes = ['Sintesi','Flashcard','Quiz','Orale','Mappa'];
@@ -568,6 +789,7 @@ function prepare(data,title) {
   material = study(data,size);
   pages = data;
   sessions = {};
+  $('reviewRoot').replaceChildren();
   $('title').textContent = title;
   const empty = pages.filter(p=>!p.text).length;
   $('meta').textContent = (pages[0].page ? pages.length+(pages.length===1?' pagina':' pagine') : 'Testo di studio')
@@ -711,13 +933,7 @@ function saveNotes() {
   const lines=[$('title').textContent,'','SINTESI',...material.summary.map(s=>'['+source(s)+'] '+s.text),
     '','FLASHCARD',...material.cards.map(c=>c.prompt+'\n→ '+c.answer+' ('+source(c)+')\n'),
     'MAPPA',...material.map.map(c=>c.answer+' → '+c.related.join(', '))];
-  const a = element('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
-  a.download = 'PDF2Study-appunti.txt';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  downloadText('PDF2Study-appunti.txt',lines.join('\n'));
 }
 modes.forEach((label,i)=>$('modes').append(button(label,()=>choose(i))));
 $('pdfTab').onclick=()=>inputMode(true);
@@ -728,6 +944,7 @@ $('info').onclick=()=>$('about').showModal();
 $('save').onclick=saveNotes;
 $('reset').onclick=()=>{
   pages=material=sessions=null;
+  $('reviewRoot').replaceChildren();
   work.replaceChildren();
   $('title').textContent=$('meta').textContent=$('notes').value='';
   $('desk').hidden=true;
@@ -742,5 +959,60 @@ $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');upload(e.dataTransfer.files[0]);};
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>e.preventDefault());
+
+function openReview(cards,english=false) {
+  $('home').hidden=$('desk').hidden=true;
+  $('reviewScreen').hidden=false;
+  $('demoImport').hidden=$('apiHelp').hidden=!english;
+  const container=$('reviewRoot');
+  if (english || !container.children.length) editor(container,cards,english);
+  window.scrollTo(0,0);
+  $('reviewTitle').focus({preventScroll:true});
+}
+$('reviewButton').onclick=()=>openReview(material.cards);
+$('backToStudy').onclick=()=>{
+  $('reviewScreen').hidden=true;
+  $('desk').hidden=false;
+  $('reviewButton').focus();
+};
+$('reviewUpload').onclick=()=>$('reviewFile').click();
+$('reviewFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if (!file) return;
+  const status=$('reviewSource');
+  if (!/\.pdf$/i.test(file.name)||file.size>20000000) {
+    status.textContent='Select a PDF up to 20 MB. The previous cards are unchanged.';
+    return;
+  }
+  $('reviewUpload').disabled=true;
+  try {
+    status.textContent='Reading locally…';
+    const pdfjs=await loadReader();
+    const deck=await previewPdf(pdfjs,new Uint8Array(await file.arrayBuffer()),{
+      onProgress:(i,n)=>status.textContent=`Reading page ${i} of ${n}`
+    });
+    openReview(deck.cards,true);
+    status.textContent=file.name;
+  } catch {
+    status.textContent='Could not read this file. Use up to 120 pages of selectable text. Previous cards are unchanged.';
+  } finally { $('reviewUpload').disabled=false; }
+};
+
+if (window.location?.hash==='#review') {
+  document.documentElement.lang='en';
+  document.title='PDF2Study · Flashcard review demo';
+  document.querySelector('.privacy').lastChild.textContent=' On your device only';
+  document.querySelector('footer a').textContent='Source on GitHub';
+  $('info').hidden=true;
+  $('reviewTitle').textContent='Review your flashcards';
+  $('backToStudy').textContent='Open the Italian study app';
+  $('backToStudy').onclick=()=>{window.location.hash='';window.location.reload();};
+  const demo = [
+    {page:1,text:'Chlorophyll absorbs sunlight inside chloroplasts. Plants convert light energy into chemical energy during photosynthesis.'},
+    {page:2,text:'Small pores called stomata regulate gas exchange in leaves. Roots absorb water and minerals from the soil.'}
+  ];
+  openReview(study(demo).cards,true);
+}
 </script>
 </body></html>

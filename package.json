@@ -1,6 +1,6 @@
 {
   "name": "pdf2study",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A local, page-aware study tool for Italian PDF handouts and notes",
   "license": "MIT",
@@ -17,12 +17,14 @@
   },
   "exports": {
     ".": "./src/deck.mjs",
-    "./pdf": "./src/pdf.mjs"
+    "./pdf": "./src/pdf.mjs",
+    "./review": "./src/review.mjs"
   },
   "files": [
     "src/deck.mjs",
     "src/pdf.mjs",
-    "src/study.mjs"
+    "src/study.mjs",
+    "src/review.mjs"
   ],
   "repository": {
     "type": "git",
