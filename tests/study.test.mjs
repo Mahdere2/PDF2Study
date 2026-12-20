@@ -21,6 +21,24 @@ test('summary covers both pages and retains original order',()=>{
   assert.deepEqual(summary.map(s=>s.page),[1,2]);
   for(const s of summary) assert.ok(pages[s.page-1].text.includes(s.text));
 });
+test('Italian academic titles keep the following names in summaries and cards',()=>{
+  const sentences = [
+    'Il prof. Rossi insegna storia romana nella scuola superiore.',
+    'La legge è citata dal dott. Bianchi nella relazione annuale.',
+    'La biblioteca conserva i manoscritti medievali originali.'
+  ];
+  const {summary,cards} = study([{page:1,text:sentences.join(' ')}]);
+  assert.deepEqual(summary.map(s=>s.text),sentences);
+  assert.deepEqual(new Set(cards.map(c=>c.text)),new Set(sentences));
+});
+test('an academic title does not join sentences across pages or paragraphs',()=>{
+  const first = 'Il comitato accademico riceve la relazione del prof.';
+  const second = 'Bianchi insegna storia romana nella scuola superiore.';
+  const separate = study([{page:1,text:first},{page:2,text:second}]);
+  assert.deepEqual(separate.summary.map(s=>[s.page,s.text]),[[1,first],[2,second]]);
+  const paragraph = study([{page:1,text:first+'\n\n'+second}]);
+  assert.deepEqual(paragraph.summary.map(s=>s.text),[first,second]);
+});
 test('a repeated line is kept only once',()=>{
   assert.equal(study([...pages,...pages]).summary.length,4);
 });
