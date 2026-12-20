@@ -175,7 +175,7 @@ function practice() {
     if (s.guess) {
       const ok = s.guess===item.key;
       work.append(element('p',ok?'Esatto!':'La parola nel testo è «'+item.answer+'».','answer'),
-        extract(item),button(s.index+1===count?'Vedi risultato':'Avanti →',()=>advance(ok),'primary'));
+        extract(item),button(s.index+1===count?'Vedi risultato':'Avanti',()=>advance(ok),'primary'));
     }
   } else if (!s.shown) {
     work.append(button(oral?'Confronta con il testo':'Scopri la risposta',()=>{s.shown=true;render();},'primary'));

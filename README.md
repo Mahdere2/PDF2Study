@@ -2,11 +2,11 @@
 
 **Ripassa i tuoi appunti direttamente nel browser.** Importa un PDF con testo selezionabile oppure incolla un paragrafo. L’app prepara una sintesi, flashcard, quiz e domande per l’orale. Per ogni estratto da PDF puoi risalire alla pagina di origine.
 
-[Scarica PDF2Study.html](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html) · [Guida in italiano](#come-iniziare) · [English guide](#english-guide)
+[**Apri PDF2Study online**](https://pdf2study.fitpier2.chatgpt.site) · [Scarica PDF2Study.html](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html) · [Guida in italiano](#come-iniziare) · [English guide](#english-guide)
 
 ## Come iniziare
 
-1. Salva il file HTML sul computer e aprilo con un browser recente. Se GitHub mostra il codice, usa **Download raw file**.
+1. [Apri l’app](https://pdf2study.fitpier2.chatgpt.site) dal telefono o dal computer. Puoi usarla senza registrarti. Per l’uso offline, salva il file HTML sul computer e aprilo con un browser recente. Se GitHub mostra il codice, usa **Download raw file**.
 2. Scegli **Prova un esempio sulla fotosintesi** per esplorare le cinque modalità. Per studiare il tuo materiale, scegli **Carica PDF** o **Incolla testo**.
 3. Leggi la sintesi e prova a completare le frasi senza guardare le risposte. Alla fine puoi ripetere solo le carte da ripassare o i quiz sbagliati.
 4. Scegli **Esporta appunti** per salvare la sintesi, le flashcard e le associazioni in un file di testo. Chiudendo la scheda perdi i progressi.
@@ -23,11 +23,11 @@ Il file contiene anche il lettore PDF. Funziona offline, senza account, chiavi A
 | Orale | Propone due termini da collegare a voce e mostra l’estratto per l’autovalutazione. |
 | Mappa | Raggruppa termini presenti nella stessa frase. Apri un gruppo per leggere la fonte. |
 
-**Limiti della versione 0.1.0** — L’app legge fino a 20 MB, 120 pagine e 500.000 caratteri. Non esegue OCR. Per le scansioni, riconosci prima il testo con uno strumento dedicato. L’ordine di lettura di tabelle e pagine su più colonne può essere impreciso. I numeri di pagina seguono il file PDF, inclusa l’eventuale copertina. Testi molto brevi possono offrire solo flashcard. La mappa mostra co-occorrenze e l’orale richiede autovalutazione.
+**Limiti della versione 0.1.1** — L’app legge fino a 20 MB, 120 pagine e 500.000 caratteri. Non esegue OCR. Per le scansioni, riconosci prima il testo con uno strumento dedicato. L’ordine di lettura di tabelle e pagine su più colonne può essere impreciso. I numeri di pagina seguono il file PDF, inclusa l’eventuale copertina. Testi molto brevi possono offrire solo flashcard. La mappa mostra co-occorrenze e l’orale richiede autovalutazione.
 
 ## English guide
 
-PDF2Study is a small, offline study aid with an Italian interface. It runs from a single HTML file. Download the [standalone build](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html), open it in a recent desktop browser and try the built-in photosynthesis lesson.
+PDF2Study is a small, offline study aid with an Italian interface. It runs from a single HTML file. [Try the web app](https://pdf2study.fitpier2.chatgpt.site) or download the [standalone build](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html), open it in a recent desktop browser and try the built-in photosynthesis lesson.
 
 The app extracts sentences using PDF.js and the browser’s Italian sentence segmenter. It ranks them using document frequency and length, selects passages from different pages, then restores source order. The same source passages support fill-in-the-blank cards, vocabulary quizzes, oral prompts and word associations. Answers in a quiz refer to the wording of the original text. The tool does not verify facts, infer causal relationships or grade spoken answers.
 
@@ -51,6 +51,8 @@ Open `dist/PDF2Study.html` to use the result. The build embeds the PDF.js librar
 | `tests` | Node tests for PDF parsing, study logic and interface state using DOM doubles |
 
 ### Contributing
+
+[Segnala un problema](https://github.com/uhfra/PDF2Study/issues/new?template=problema.md) in italiano o in inglese. Descrivi il risultato che ti aspettavi e usa solo esempi inventati. Le segnalazioni sono pubbliche.
 
 Issues and pull requests are welcome. Use a short invented sample to reproduce a problem. Keep private schoolwork and copyrighted handouts out of issues and commits. Include the browser version, expected result and actual result. For changes to the study engine, add a regression test.
 
