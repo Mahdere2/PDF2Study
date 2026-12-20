@@ -94,3 +94,13 @@ test('real two-page PDF extraction preserves page references',async()=>{
 test('empty PDF text layer suggests OCR',async()=>{
   await assert.rejects(readPdf(pdfjs,pdf([''])),/OCR/);
 });
+
+test('PDF library preserves caller buffers and returns portable page references',async()=>{
+  const {createPdfDeck} = await import('pdf2study/pdf');
+  const bytes = Buffer.from(pdf(['Le foglie contengono clorofilla e altri pigmenti.','Le radici assorbono acqua dal terreno.']));
+  const copy = Buffer.from(bytes);
+  const result = await createPdfDeck(bytes);
+  assert.deepEqual(bytes,copy);
+  assert.deepEqual(result.cards.map(c=>c.page),[1,2]);
+  assert.deepEqual(result,JSON.parse(JSON.stringify(result)));
+});
