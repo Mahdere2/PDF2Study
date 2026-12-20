@@ -1,0 +1,130 @@
+// Sentence ranking and cloze cards. All page numbers refer to the input PDF.
+const ignored = new Set(`anche ancora aveva avere abbiamo alla alle allo agli altra altri altro alcune alcuni caso come cosa così dalla dalle dallo dagli degli della delle dello dove dopo durante erano essere esso essa esse essi fare fatto fino forma hanno loro nelle nella nello negli ogni oltre parte perché possono prima primo quale quali quando quanto queste questi questa questo quella quello quindi senza sempre solo sono sotto sopra spesso stati stato sulla sulle sullo sugli tale tutti tutte viene vengono molto più mentre modo detto cioè così tramite attraverso circa esempio detta maggior infatti stesso stessa proprio secondo dell nell sull dall degli dalla senza tramite varie molti molte possibile
+about after also been before being between both called could each first from have into more most often only other over same some such than that their them then there these they this through under used were what when where which while will with would`.split(/\s+/));
+
+function tokens(sentence) {
+  return [...sentence.matchAll(/\p{L}[\p{L}\p{M}]{3,}/gu)]
+    .map(m => ({word:m[0], key:m[0].toLowerCase(), index:m.index}))
+    .filter(t => !ignored.has(t.key));
+}
+
+export function clean(text) {
+  return text.normalize('NFKC').replace(/\u00ad/g, '')
+    .replace(/(\p{L})-\s*\n\s*(?=\p{Ll})/gu, '$1')
+    .replace(/[ \t]+/g, ' ').trim();
+}
+
+function splitText(text) {
+  const segments = new Intl.Segmenter('it', {granularity:'sentence'});
+  return clean(text).split(/\n\s*\n|\n(?=[•▪])/u)
+    .flatMap(block => Array.from(segments.segment(block.replace(/\s+/g,' ')), s => s.segment.trim()));
+}
+
+export function readLines(items) {
+  let prev, result = '';
+  for (const item of items) {
+    if (!item.str) continue;
+    const [, , , , x, y] = item.transform;
+    if (prev) {
+      const dy = Math.abs(prev.transform[5]-y);
+      const h = Math.max(1, item.height, prev.height);
+      if (dy > 1.65*h) result += '\n\n';
+      else if (prev.hasEOL || dy > h*.55) result += '\n';
+      else if (x-prev.transform[4]-prev.width > h*.1) result += ' ';
+    }
+    result += item.str;
+    prev = item;
+  }
+  return clean(result);
+}
+
+export function study(pages, limit=6) {
+  const sentences = [], seen = new Set(), counts = new Map();
+  for (const {text,page} of pages) {
+    for (const line of splitText(text)) {
+      if (line.length < 20 || line.length > 650 || seen.has(line)) continue;
+      const terms = tokens(line);
+      const keys = new Set(terms.map(t=>t.key));
+      if (keys.size < 2) continue;
+      seen.add(line);
+      for (const key of keys) counts.set(key, (counts.get(key)||0)+1);
+      sentences.push({text:line,page,terms,keys,id:sentences.length});
+    }
+  }
+  if (!sentences.length) throw Error('Non trovo frasi complete. Prova con un testo più lungo e con la punteggiatura.');
+  const weight = k => Math.log2(1+counts.get(k)) + Math.min(k.length,12)/20;
+  const ranked = sentences.map(s => {
+    const score = [...s.keys].reduce((sum,k)=>sum+weight(k),0) / (s.keys.size**.81);
+    return {...s, score:score/(1+Math.abs(s.text.length-110)/500)};
+  }).sort((a,b)=>b.score-a.score);
+  // Give different pages a chance before filling in more detail.
+  const selected = [], usedPages = new Set();
+  for (const s of ranked) {
+    if (selected.length >= limit) break;
+    if (!usedPages.has(s.page)) {selected.push(s); usedPages.add(s.page);}
+  }
+  for (const s of ranked) {
+    if (selected.length >= limit) break;
+    if (!selected.includes(s)) selected.push(s);
+  }
+  const summary = selected.sort((a,b)=>a.id-b.id);
+  const cards = [], used = new Set();
+  for (const s of [...summary,...ranked]) {
+    if (cards.length >= 16) break;
+    if (cards.some(c=>c.id === s.id)) continue;
+    const term = s.terms.filter(t=>!used.has(t.key))
+      .sort((a,b)=>weight(b.key)-weight(a.key))[0];
+    if (!term) continue;
+    used.add(term.key);
+    let prompt = s.text;
+    for (const t of s.terms.filter(t=>t.key===term.key).reverse()) {
+      prompt = prompt.slice(0,t.index)+'______'+prompt.slice(t.index+t.word.length);
+    }
+    cards.push({...s, prompt, answer:term.word, key:term.key});
+  }
+  const quiz = [];
+  const vocabulary = [...counts.keys()].sort((a,b)=>weight(b)-weight(a));
+  for (const card of cards) {
+    const alternatives = [];
+    for (const word of vocabulary) {
+      if (!card.keys.has(word)) alternatives.push(word);
+      if (alternatives.length === 3) break;
+    }
+    if (alternatives.length >= 2) quiz.push({...card,choices:shuffle([card.key,...alternatives])});
+  }
+  // An edge means only that the words appear in the same source sentence.
+  const map = cards.slice(0,6).map(card=>({
+    ...card, related:[...card.keys].filter(k=>k!==card.key).sort((a,b)=>weight(b)-weight(a)).slice(0,3)
+  }));
+  return {summary,cards,quiz,map};
+}
+
+export function shuffle(items) {
+  const result = [...items];
+  for (let i=result.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+
+export async function readPdf(pdfjs, bytes, onProgress=()=>{}) {
+  const task = pdfjs.getDocument({data:bytes, isEvalSupported:false, useSystemFonts:true, useWasm:false, disableFontFace:true});
+  try {
+    const doc = await task.promise;
+    if (doc.numPages>120) throw Error('Scegli un documento di massimo 120 pagine.');
+    const pages = [];
+    let total = 0;
+    for (let page=1; page<=doc.numPages; page++) {
+      onProgress(page,doc.numPages);
+      const sheet = await doc.getPage(page);
+      const text = readLines((await sheet.getTextContent()).items);
+      sheet.cleanup();
+      total += text.length;
+      if (total > 500000) throw Error('Documento troppo lungo. Dividilo in capitoli e riprova.');
+      pages.push({text,page});
+    }
+    if (!total) throw Error('Non trovo testo selezionabile. Per le scansioni esegui prima il riconoscimento del testo (OCR).');
+    return pages;
+  } finally { await task.destroy(); }
+}

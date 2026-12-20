@@ -1,0 +1,34 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {dirname,join} from 'node:path';
+
+const require = createRequire(import.meta.url);
+const dist = dirname(require.resolve('pdfjs-dist/package.json'));
+const read = file => readFileSync(file, 'utf8');
+const readModule = file => readFileSync(join(dist,'legacy','build',file)).toString('base64');
+const licenses = read('LICENSE')+'\nPDF.js by Mozilla Foundation\n'+read(join(dist,'LICENSE'));
+const reader = `
+let readerPromise;
+function moduleURL(data) {
+  const blob = new Blob([Uint8Array.from(atob(data), c=>c.charCodeAt(0))],{type:'text/javascript'});
+  return URL.createObjectURL(blob);
+}
+function loadReader() {
+  if (!readerPromise) {
+    readerPromise = import(moduleURL('${readModule('pdf.min.mjs')}')).then(pdfjs=>{
+      pdfjs.GlobalWorkerOptions.workerSrc = moduleURL('${readModule('pdf.worker.min.mjs')}');
+      return pdfjs;
+    });
+  }
+  return readerPromise;
+}`;
+const bundle = [read('src/study.mjs'),reader,
+  read('src/app.mjs').replace(/^import .*?;\s*/,'')].join('\n');
+if (/<\/script/i.test(bundle)) throw Error('Unexpected HTML closing tag in JavaScript');
+const result = read('src/index.html')
+  .replace('/*THEME*/',()=>read('src/theme.css'))
+  .replace('LICENSES_HERE',()=>licenses.replaceAll('&','&amp;').replaceAll('<','&lt;'))
+  .replace('/*BUNDLE*/',()=>bundle);
+mkdirSync('dist',{recursive:true});
+writeFileSync('dist/PDF2Study.html',result);
+console.log('Built dist/PDF2Study.html');

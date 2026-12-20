@@ -1,0 +1,59 @@
+# PDF2Study
+
+**Ripassa i tuoi appunti direttamente nel browser.** Importa un PDF con testo selezionabile oppure incolla un paragrafo. L’app prepara una sintesi, flashcard, quiz e domande per l’orale. Per ogni estratto da PDF puoi risalire alla pagina di origine.
+
+[Scarica PDF2Study.html](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html) · [Guida in italiano](#come-iniziare) · [English guide](#english-guide)
+
+## Come iniziare
+
+1. Salva il file HTML sul computer e aprilo con un browser recente. Se GitHub mostra il codice, usa **Download raw file**.
+2. Scegli **Prova un esempio sulla fotosintesi** per esplorare le cinque modalità. Per studiare il tuo materiale, scegli **Carica PDF** o **Incolla testo**.
+3. Leggi la sintesi e prova a completare le frasi senza guardare le risposte. Alla fine puoi ripetere solo le carte da ripassare o i quiz sbagliati.
+4. Scegli **Esporta appunti** per salvare la sintesi, le flashcard e le associazioni in un file di testo. Chiudendo la scheda perdi i progressi.
+
+Il file contiene anche il lettore PDF. Funziona offline, senza account, chiavi API o servizi di intelligenza artificiale. L’app elabora il documento in memoria e non lo invia a un server.
+
+### Cosa aspettarsi
+
+| Modalità | Come funziona |
+| --- | --- |
+| Sintesi | Seleziona fino a 3, 6 o 10 frasi originali, in ordine di lettura. |
+| Flashcard | Nasconde una parola nella frase. Mostra la soluzione e il contesto dopo il tentativo. |
+| Quiz | Chiede quale parola compariva nel testo. Le alternative provengono da altri passaggi. |
+| Orale | Propone due termini da collegare a voce e mostra l’estratto per l’autovalutazione. |
+| Mappa | Raggruppa termini presenti nella stessa frase. Apri un gruppo per leggere la fonte. |
+
+**Limiti della versione 0.1.0** — L’app legge fino a 20 MB, 120 pagine e 500.000 caratteri. Non esegue OCR. Per le scansioni, riconosci prima il testo con uno strumento dedicato. L’ordine di lettura di tabelle e pagine su più colonne può essere impreciso. I numeri di pagina seguono il file PDF, inclusa l’eventuale copertina. Testi molto brevi possono offrire solo flashcard. La mappa mostra co-occorrenze e l’orale richiede autovalutazione.
+
+## English guide
+
+PDF2Study is a small, offline study aid with an Italian interface. It runs from a single HTML file. Download the [standalone build](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html), open it in a recent desktop browser and try the built-in photosynthesis lesson.
+
+The app extracts sentences using PDF.js and the browser’s Italian sentence segmenter. It ranks them using document frequency and length, selects passages from different pages, then restores source order. The same source passages support fill-in-the-blank cards, vocabulary quizzes, oral prompts and word associations. Answers in a quiz refer to the wording of the original text. The tool does not verify facts, infer causal relationships or grade spoken answers.
+
+### Development
+
+Use Node.js 22.13 or newer with npm. From the repository root, run
+
+```sh
+npm install
+npm test
+npm run build
+```
+
+Open `dist/PDF2Study.html` to use the result. The build embeds the PDF.js library and worker along with their license. No web server is required. Edit the sources and rebuild the HTML before submitting changes.
+
+| Path | Purpose |
+| --- | --- |
+| `src/study.mjs` | PDF text extraction, sentence ranking and exercises |
+| `src/app.mjs` | Import controls, practice sessions, review and export |
+| `src/index.html` and `src/theme.css` | Accessible controls, responsive layout and original SVG artwork |
+| `tests` | Node tests for PDF parsing, study logic and interface state using DOM doubles |
+
+### Contributing
+
+Issues and pull requests are welcome. Use a short invented sample to reproduce a problem. Keep private schoolwork and copyrighted handouts out of issues and commits. Include the browser version, expected result and actual result. For changes to the study engine, add a regression test.
+
+### License
+
+Original code and artwork are available under the [MIT License](LICENSE). The standalone build includes [Mozilla PDF.js](https://github.com/mozilla/pdf.js) under Apache-2.0. Both notices are included under **Come funziona → Licenze e crediti**.
