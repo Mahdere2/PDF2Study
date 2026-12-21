@@ -114,3 +114,25 @@ test('quiz preserves keyboard position after answers, advancement, and retry',()
   action('Ripassa gli errori');
   assert.equal(focused,find(n=>n.className==='question'));
 });
+test('summary selector preserves keyboard focus after changing length',()=>{
+  get('sample').onclick();
+
+  let selector = find(n=>n.tag==='select');
+  assert.ok(selector);
+
+  selector.value = '3';
+  selector.onchange();
+
+  selector = find(n=>n.tag==='select');
+
+  assert.equal(focused,selector);
+  assert.ok(selector.children.find(n=>n.value===3).selected);
+
+  selector.value = '10';
+  selector.onchange();
+
+  selector = find(n=>n.tag==='select');
+
+  assert.equal(focused,selector);
+  assert.ok(selector.children.find(n=>n.value===10).selected);
+});
