@@ -1,6 +1,6 @@
 {
   "name": "pdf2study",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "A local, page-aware study tool for Italian PDF handouts and notes",
   "license": "MIT",

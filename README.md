@@ -4,6 +4,18 @@
 
 [**Apri PDF2Study online**](https://pdf2study.fitpier2.chatgpt.site) · [Scarica PDF2Study.html](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html) · [Guida in italiano](#come-iniziare) · [English guide](#english-guide)
 
+[**Try the flashcard editor in English**](https://pdf2study.fitpier2.chatgpt.site/#review) · [JavaScript API](INTEGRATION.md) · [Open issues](https://github.com/uhfra/PDF2Study/issues) · [Contributing](CONTRIBUTING.md)
+
+### Dal PDF alla prima carta
+
+| Esempio | Testo |
+| --- | --- |
+| Pagina 5 | La clorofilla delle foglie assorbe la luce del sole. |
+| Fronte | La ______ delle foglie assorbe la luce del sole. |
+| Retro | clorofilla (p. 5) |
+
+Puoi cambiare la domanda, controllare il testo originale ed escludere le carte che non ti servono prima di scaricarle.
+
 ## Come iniziare
 
 1. [Apri l’app](https://pdf2study.fitpier2.chatgpt.site) dal telefono o dal computer. Puoi usarla senza registrarti. Per l’uso offline, salva il file HTML sul computer e aprilo con un browser recente. Se GitHub mostra il codice, usa **Download raw file**.
@@ -38,7 +50,20 @@ Two aligned columns of wrapped prose are read down the left column first. Tables
 
 [Try the editable flashcards](https://pdf2study.fitpier2.chatgpt.site/#review) · [Integration guide and examples](INTEGRATION.md) · [Contributor guide](CONTRIBUTING.md)
 
-Version 0.3.0 exposes a JavaScript API for turning text or PDF bytes into plain JSON data. Reuse summaries, page references, quiz answer indexes and two-column flashcards without embedding the user interface. The package can be installed from GitHub.
+Version 0.3.1 exposes a JavaScript API for turning text or PDF bytes into plain JSON data. Reuse summaries, page references, quiz answer indexes and two-column flashcards without embedding the user interface. The package can be installed from GitHub.
+
+Try the example above in a Node.js project after installing with `npm install github:uhfra/PDF2Study`.
+
+```js
+import {createDeck, toTsv} from 'pdf2study';
+
+const deck = createDeck([
+  {page: 5, text: 'La clorofilla delle foglie assorbe la luce del sole.'}
+]);
+console.log(toTsv(deck));
+```
+
+[Share an integration or report a blocker](https://github.com/uhfra/PDF2Study/issues/new?template=integration.md) if you are testing PDF2Study in another app. A short example helps us reproduce import and export issues.
 
 ### Development
 

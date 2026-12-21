@@ -2,11 +2,11 @@
 
 Il progetto accoglie contributi in italiano e in inglese. Inizia con `npm install` e `npm test` su Node.js 22.13 o successivo. Scegli un problema reale e descrivi un caso riproducibile con dati inventati.
 
-## Problemi aperti a contributi
+## Da dove iniziare
 
-- **Abbreviazioni italiane**. Verifica frasi con “art. 25”, “prof.” e “fig. 2”. Proponi un caso in cui la segmentazione attuale perde il contesto, poi una correzione che preservi i punti di fine frase.
-- **Documenti su due colonne**. Costruisci un piccolo test PDF sintetico con due colonne. Mostra l’ordine di lettura atteso e verifica che le righe non si mescolino. Proteggi anche il caso a colonna singola.
-- **Accessibilità del quiz**. Verifica il percorso completo usando solo la tastiera. Documenta dove si perde il focus durante il cambio di domanda e aggiungi un test per il comportamento corretto.
+Consulta le [segnalazioni aperte](https://github.com/uhfra/PDF2Study/issues) e verifica se qualcuno ci sta già lavorando. Per un primo contributo cerca [good first issue](https://github.com/uhfra/PDF2Study/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
+Se vuoi vedere come si passa da un esempio a un test, guarda le correzioni per [abbreviazioni italiane](https://github.com/uhfra/PDF2Study/pull/4), [accessibilità del quiz](https://github.com/uhfra/PDF2Study/pull/5) e [PDF con due colonne](https://github.com/uhfra/PDF2Study/pull/6).
 
 ## Prima della pull request
 
@@ -17,4 +17,4 @@ Il progetto accoglie contributi in italiano e in inglese. Inizia con `npm instal
 
 ## English
 
-Contributions in English are welcome. Good starting points include Italian sentence boundaries, multi-column PDF reading order and keyboard focus during quizzes. Provide a synthetic reproduction, explain the user-visible change and run the test suite. Rebuild the standalone HTML if your change affects the browser app. Keep document processing local.
+Contributions in English are welcome. Check [open issues](https://github.com/uhfra/PDF2Study/issues) and related pull requests before starting. If you are trying the API, you can [share a reproducible integration problem](https://github.com/uhfra/PDF2Study/issues/new?template=integration.md). Provide a synthetic reproduction, explain the user-visible change and run the test suite. Rebuild the standalone HTML if your change affects the browser app. Keep document processing local.
