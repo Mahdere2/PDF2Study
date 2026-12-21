@@ -116,7 +116,6 @@ select{appearance:none;padding-right:37px;background:white url("data:image/svg+x
  .review-bar{gap:7px}.review-bar strong{font-size:14px}
  #reviewRoot{padding:6px 14px}.importbar{gap:5px}
 }
-
 </style>
 </head>
 <body>
@@ -220,7 +219,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
 
 PDF.js by Mozilla Foundation
 
@@ -605,7 +603,6 @@ export async function readPdf(pdfjs, bytes, onProgress=()=>{}) {
 
 
 
-
 // Keep the public result serializable. Don't expose the ranker's tokens or Sets.
 export function createDeck(input, {summarySize=6}={}) {
   if (!Number.isInteger(summarySize) || summarySize<1 || summarySize>100) {
@@ -642,7 +639,6 @@ export function toTsv(deck) {
     return field(prompt)+'\t'+field(answer+ref);
   }).join('\n')+'\n';
 }
-
 
 // Framework-independent preview. A host decides whether and where to save cards.
 
@@ -690,7 +686,6 @@ export function reviewCards(cards) {
     get invalidIndex(){return drafts.findIndex(invalid);}
   };
 }
-
 
 
 
@@ -959,7 +954,7 @@ function practice() {
   }
   const restart = deck => {
     sessions[mode] = session(shuffle(deck));
-    render(quiz ? '.question' : undefined);
+    render('.question');
   };
   if (s.index===count) {
     work.append(element('h3',`${quiz?'Risposte corrette':'Carte apprese'} · ${count-s.wrong.length} su ${count}`),
@@ -975,7 +970,7 @@ function practice() {
     s.index++;
     s.guess = null;
     s.shown = false;
-    render(quiz ? (s.index===count ? 'h3' : '.question') : undefined);
+    render(s.index===count ? 'h3' : '.question');
   };
   const progress = element('progress');
   progress.max = count;
@@ -1006,7 +1001,10 @@ function practice() {
         extract(item),button(s.index+1===count?'Vedi risultato':'Avanti',()=>advance(ok),'primary'));
     }
   } else if (!s.shown) {
-    work.append(button(oral?'Confronta con il testo':'Scopri la risposta',()=>{s.shown=true;render();},'primary'));
+    work.append(button(oral?'Confronta con il testo':'Scopri la risposta',()=>{
+      s.shown=true;
+      render(oral ? '.extract' : '.label');
+    },'primary'));
   } else {
     if (!oral) work.append(element('strong',item.answer,'label'));
     work.append(extract(item), row(button('Da ripassare',()=>advance(false)),button('La so',()=>advance(true),'primary')));
@@ -1111,7 +1109,5 @@ if (window.location?.hash==='#review') {
   ];
   openReview(study(demo).cards,true);
 }
-
 </script>
 </body></html>
-

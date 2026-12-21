@@ -115,6 +115,41 @@ test('quiz preserves keyboard position after answers, advancement, and retry',()
   action('Ripassa gli errori');
   assert.equal(focused,find(n=>n.className==='question'));
 });
+for (const [mode,reveal,answer] of [[1,'Scopri la risposta','label'],[3,'Confronta con il testo','extract']]) {
+  test(`${reveal} keeps focus through rating, results, retry and restart`,()=>{
+    get('sample').onclick();
+    focused = get('modes').children[mode];
+    select(mode);
+    assert.equal(focused,get('modes').children[mode]);
+    const checkFocus = selector=>{
+      const target = get('work').querySelector(selector);
+      assert.ok(target);
+      assert.equal(focused,target);
+      assert.equal(target.tabindex,'-1');
+    };
+
+    action(reveal);
+    checkFocus('.'+answer);
+    action('Da ripassare');
+    checkFocus('.question');
+    while (find(n=>n.textContent===reveal)) {
+      action(reveal);
+      checkFocus('.'+answer);
+      action('La so');
+    }
+    checkFocus('h3');
+    assert.match(focused.textContent,/^Carte apprese/);
+    action('Ripassa gli errori');
+    checkFocus('.question');
+    action(reveal);
+    action('La so');
+    checkFocus('h3');
+    assert.equal(focused.textContent,'Carte apprese · 1 su 1');
+    action('Ricomincia');
+    checkFocus('.question');
+  });
+}
+
 test('summary selector preserves keyboard focus after changing length',()=>{
   get('sample').onclick();
 
