@@ -871,7 +871,10 @@ function practice() {
       element('p','Prova le flashcard oppure importa un testo più lungo.'));
     return;
   }
-  const restart = deck => {sessions[mode]=session(shuffle(deck));render();};
+  const restart = deck => {
+    sessions[mode] = session(shuffle(deck));
+    render(quiz ? '.question' : undefined);
+  };
   if (s.index===count) {
     work.append(element('h3',`${quiz?'Risposte corrette':'Carte apprese'} · ${count-s.wrong.length} su ${count}`),
       element('p',s.wrong.length?'Riprova solo i punti che ti hanno messo in difficoltà.':'Hai completato il ripasso.'));
@@ -886,7 +889,7 @@ function practice() {
     s.index++;
     s.guess = null;
     s.shown = false;
-    render();
+    render(quiz ? (s.index===count ? 'h3' : '.question') : undefined);
   };
   const progress = element('progress');
   progress.max = count;
@@ -902,7 +905,7 @@ function practice() {
   if (quiz) {
     const box = element('div',undefined,'choices');
     for (const word of item.choices) {
-      const choice = button(word,()=>{s.guess=word;render();});
+      const choice = button(word,()=>{s.guess=word;render('.answer');});
       if (s.guess) {
         choice.disabled = true;
         if (word===item.key) choice.className = 'good';
@@ -923,11 +926,18 @@ function practice() {
     work.append(extract(item), row(button('Da ripassare',()=>advance(false)),button('La so',()=>advance(true),'primary')));
   }
 }
-function render() {
+function render(focusSelector) {
   work.replaceChildren();
   if (mode===0) summaryView();
   else if (mode===4) mapView();
   else practice();
+  if (focusSelector) {
+    const target = work.querySelector(focusSelector);
+    if (target) {
+      target.setAttribute('tabindex','-1');
+      target.focus();
+    }
+  }
 }
 function saveNotes() {
   const lines=[$('title').textContent,'','SINTESI',...material.summary.map(s=>'['+source(s)+'] '+s.text),
