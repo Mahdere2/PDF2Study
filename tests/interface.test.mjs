@@ -126,6 +126,7 @@ test('summary selector preserves keyboard focus after changing length',()=>{
   selector = find(n=>n.tag==='select');
 
   assert.equal(focused,selector);
+  assert.equal(selector.tabindex,undefined);
   assert.ok(selector.children.find(n=>n.value===3).selected);
 
   selector.value = '10';
@@ -134,5 +135,6 @@ test('summary selector preserves keyboard focus after changing length',()=>{
   selector = find(n=>n.tag==='select');
 
   assert.equal(focused,selector);
+  assert.equal(selector.tabindex,undefined);
   assert.ok(selector.children.find(n=>n.value===10).selected);
 });
