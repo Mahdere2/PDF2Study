@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
 import {study,clean,readLines,readPdf,shuffle} from '../src/study.mjs';
 
 const pages = [
@@ -143,7 +144,7 @@ function pdf(lines) {
   body += 'xref\n0 '+size+'\n'+offsets+'trailer\n<< /Size '+size+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
   return new TextEncoder().encode(body);
 }
-const pdfjs = await import(createRequire(import.meta.url).resolve('pdfjs-dist/legacy/build/pdf.mjs'));
+const pdfjs = await import(pathToFileURL(createRequire(import.meta.url).resolve('pdfjs-dist/legacy/build/pdf.mjs')).href);
 test('real two-page PDF extraction preserves page references',async()=>{
   const lines = ['La clorofilla assorbe la luce visibile.','Le radici assorbono acqua e sali minerali.'];
   const progress = [];

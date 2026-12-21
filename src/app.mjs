@@ -172,8 +172,17 @@ function practice() {
       const choice = button(word,()=>{s.guess=word;render('.answer');});
       if (s.guess) {
         choice.disabled = true;
-        if (word===item.key) choice.className = 'good';
-        else if (word===s.guess) choice.className = 'bad';
+        const selected = word===s.guess;
+        const correct = word===item.key;
+        if (correct) choice.className = 'good';
+        else if (selected) choice.className = 'bad';
+        if (selected || correct) {
+          const cue = selected
+            ? correct ? 'La tua risposta è corretta' : 'La tua risposta è errata'
+            : 'Risposta corretta';
+          choice.append(element('span',cue,'choice-cue'));
+          choice.setAttribute('aria-label',`${word}. ${cue}`);
+        }
       }
       box.append(choice);
     }
