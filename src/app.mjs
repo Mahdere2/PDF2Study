@@ -278,6 +278,7 @@ if (window.location?.hash==='#review') {
   document.title='PDF2Study · Flashcard review demo';
   document.querySelector('.privacy').lastChild.textContent=' On your device only';
   document.querySelector('footer a').textContent='Source on GitHub';
+  $('contribute').textContent='Find an open issue';
   $('info').hidden=true;
   $('reviewTitle').textContent='Review your flashcards';
   $('backToStudy').textContent='Open the Italian study app';

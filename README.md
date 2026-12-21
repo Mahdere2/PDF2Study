@@ -4,7 +4,7 @@
 
 [**Apri PDF2Study online**](https://pdf2study.fitpier2.chatgpt.site) · [Scarica PDF2Study.html](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html) · [Guida in italiano](#come-iniziare) · [English guide](#english-guide)
 
-[**Try the flashcard editor in English**](https://pdf2study.fitpier2.chatgpt.site/#review) · [JavaScript API](INTEGRATION.md) · [Open issues](https://github.com/uhfra/PDF2Study/issues) · [Contributing](CONTRIBUTING.md)
+[**Try the flashcard editor in English**](https://pdf2study.fitpier2.chatgpt.site/#review) · [JavaScript API](INTEGRATION.md) · [Find a first issue](https://github.com/uhfra/PDF2Study/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22) · [Contributor guide](CONTRIBUTING.md#english)
 
 ### Dal PDF alla prima carta
 

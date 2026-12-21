@@ -41,7 +41,7 @@ textarea{resize:vertical;min-height:162px;font:inherit;padding:15px;color:var(--
 #status{margin:15px 0 0;text-align:center}
 .error{color:#ab3029}
 .demo{text-align:center;margin-top:16px}
-footer{padding:16px 0;border-top:1px solid var(--line);font-size:14px}
+footer{flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line);font-size:14px}
 dialog{max-width:min(540px,94%);max-height:88vh}
 dialog::backdrop{background:#10214080}
 dialog h2{margin:0}
