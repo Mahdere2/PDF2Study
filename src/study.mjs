@@ -16,8 +16,20 @@ export function clean(text) {
 
 function splitText(text) {
   const segments = new Intl.Segmenter('it', {granularity:'sentence'});
-  return clean(text).split(/\n\s*\n|\n(?=[•▪])/u)
-    .flatMap(block => Array.from(segments.segment(block.replace(/\s+/g,' ')), s => s.segment.trim()));
+  return clean(text).split(/\n\s*\n|\n(?=[•▪])/u).flatMap(block => {
+    const sentences = [];
+    for (const {segment} of segments.segment(block.replace(/\s+/g,' '))) {
+      const next = segment.trim();
+      const last = sentences.at(-1);
+      // ICU can split between an abbreviated title and its surname.
+      if (last && /(?:^|[^\p{L}\p{M}])(?:prof|dott)\.$/iu.test(last) && /^\p{Lu}[\p{L}\p{M}]/u.test(next)) {
+        sentences[sentences.length-1] = last+' '+next;
+      } else if (next) {
+        sentences.push(next);
+      }
+    }
+    return sentences;
+  });
 }
 
 export function readLines(items) {
