@@ -424,8 +424,10 @@ function splitText(text) {
     for (const {segment} of segments.segment(block.replace(/\s+/g,' '))) {
       const next = segment.trim();
       const last = sentences.at(-1);
-      // ICU can split between an abbreviated title and its surname.
-      if (last && /(?:^|[^\p{L}\p{M}])(?:prof|dott)\.$/iu.test(last) && /^\p{Lu}[\p{L}\p{M}]/u.test(next)) {
+      // ICU can split after an abbreviated title or before a Roman chapter number.
+      const title = last && /(?:^|[^\p{L}\p{M}])(?:prof|dott)\.$/iu.test(last) && /^\p{Lu}[\p{L}\p{M}]/u.test(next);
+      const chapter = last && /(?:^|[^\p{L}\p{M}])cap\.$/iu.test(last) && /^[IVXLCDM]+(?![\p{L}\p{M}\p{N}])/u.test(next);
+      if (title || chapter) {
         sentences[sentences.length-1] = last+' '+next;
       } else if (next) {
         sentences.push(next);
