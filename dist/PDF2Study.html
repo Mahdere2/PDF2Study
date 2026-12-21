@@ -116,6 +116,7 @@ select{appearance:none;padding-right:37px;background:white url("data:image/svg+x
  .review-bar{gap:7px}.review-bar strong{font-size:14px}
  #reviewRoot{padding:6px 14px}.importbar{gap:5px}
 }
+
 </style>
 </head>
 <body>
@@ -219,6 +220,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
 
 PDF.js by Mozilla Foundation
 
@@ -603,6 +605,7 @@ export async function readPdf(pdfjs, bytes, onProgress=()=>{}) {
 
 
 
+
 // Keep the public result serializable. Don't expose the ranker's tokens or Sets.
 export function createDeck(input, {summarySize=6}={}) {
   if (!Number.isInteger(summarySize) || summarySize<1 || summarySize>100) {
@@ -639,6 +642,7 @@ export function toTsv(deck) {
     return field(prompt)+'\t'+field(answer+ref);
   }).join('\n')+'\n';
 }
+
 
 // Framework-independent preview. A host decides whether and where to save cards.
 
@@ -690,6 +694,7 @@ export function reviewCards(cards) {
 
 
 
+
 export function downloadText(name,data,mime='text/plain') {
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([data],{type:mime+';charset=utf-8'}));
@@ -722,13 +727,23 @@ export function editor(root,cards,en=false) {
     'Modifica le carte da esportare. TSV contiene fronte e retro, JSON include anche la fonte. Il ripasso originale rimane invariato.',
     'Edit or exclude draft cards before export. TSV contains the front and back. JSON also preserves the source and page number.'
   ));
-  root.replaceChildren(bar,help);
+  const empty=el('div','hint');
+  empty.setAttribute('role','status');
+  const selectAll=el('button','',msg('Seleziona tutte','Select all'));
+  empty.append(el('span','',msg('Nessuna carta selezionata. ','No cards selected. ')),selectAll);
+  const selections=[];
+  root.replaceChildren(bar,help,empty);
   const refresh=()=>{
     const missing=review.invalidIndex;
     count.textContent=missing>=0 ? msg('Completa la carta ','Complete card ')+(missing+1)
       : review.count+' / '+cards.length+msg(' selezionate',' selected');
     count.className=missing>=0?'error':'';
     tsv.disabled=json.disabled=!review.count||missing>=0;
+    empty.hidden=review.count>0||cards.length===0;
+  };
+  selectAll.onclick=()=>{
+    for (const {include,sync} of selections) { include.checked=true; sync(); }
+    selections[0]?.include.focus();
   };
   json.onclick=()=>downloadText('PDF2Study.json',JSON.stringify(review.result(),null,2),'application/json');
   tsv.onclick=()=>{
@@ -772,6 +787,7 @@ export function editor(root,cards,en=false) {
       refresh();
     };
     include.onchange=sync;
+    selections.push({include,sync});
     restore.onclick=()=>{
       review.reset(index);
       include.checked=true;
@@ -787,6 +803,7 @@ export function editor(root,cards,en=false) {
   refresh();
   return review;
 }
+
 
 
 let readerPromise;
@@ -1094,5 +1111,7 @@ if (window.location?.hash==='#review') {
   ];
   openReview(study(demo).cards,true);
 }
+
 </script>
 </body></html>
+
