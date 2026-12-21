@@ -66,6 +66,21 @@ test('an academic title does not join sentences across pages or paragraphs',()=>
   const paragraph = study([{page:1,text:first+'\n\n'+second}]);
   assert.deepEqual(paragraph.summary.map(s=>s.text),[first,second]);
 });
+test('Italian chapter references stay intact in summaries and cards',()=>{
+  const text = 'La formula è contenuta nel cap. IV del testo originale.';
+  const {summary,cards} = study([{page:7,text}]);
+  assert.deepEqual(summary.map(s=>[s.text,s.page]),[[text,7]]);
+  assert.deepEqual(cards.map(c=>[c.text,c.page]),[[text,7]]);
+});
+test('chapter references do not cross sentences, paragraphs or pages',()=>{
+  const first = 'La relazione riporta il titolo abbreviato cap.';
+  const second = 'Il testo originale contiene anche una formula.';
+  const roman = 'IV indica il quarto capitolo della relazione.';
+  assert.deepEqual(study([{page:1,text:first+' '+second}]).summary.map(s=>s.text),[first,second]);
+  assert.deepEqual(study([{page:1,text:first+'\n\n'+roman}]).summary.map(s=>s.text),[first,roman]);
+  const separate = study([{page:1,text:first},{page:2,text:roman}]);
+  assert.deepEqual(separate.summary.map(s=>[s.page,s.text]),[[1,first],[2,roman]]);
+});
 test('a repeated line is kept only once',()=>{
   assert.equal(study([...pages,...pages]).summary.length,4);
 });
