@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
+let focused;
 class NodeDouble {
   constructor(tag) {
     this.tag = tag;
@@ -12,7 +13,8 @@ class NodeDouble {
   append(...children) {this.children.push(...children);}
   replaceChildren(...children) {this.children = children;}
   setAttribute(name,value) {this[name] = value;}
-  focus() {}
+  focus() {focused = this;}
+  querySelector(selector) {return this.all().find(n=>selector===n.tag || selector==='.'+n.className);}
   all() {return [this,...this.children.flatMap(n=>n.all())];}
 }
 const markup = readFileSync('src/index.html','utf8');
@@ -80,4 +82,35 @@ test('pasting text handles missing content and small decks',()=>{
   action('Scopri la risposta');
   action('La so');
   assert.ok(find(n=>n.textContent==='Carte apprese · 1 su 1'));
+});
+
+test('quiz preserves keyboard position after answers, advancement, and retry',()=>{
+  get('sample').onclick();
+  focused = get('modes').children[2];
+  select(2);
+  assert.equal(focused,get('modes').children[2]);
+
+  const firstLine = (() => {
+    select(0);
+    return find(n=>n.tag==='p').textContent.toLowerCase();
+  })();
+  select(2);
+  const prompt = find(n=>n.className==='question').textContent.toLowerCase();
+  const wrongChoice = find(n=>n.className==='choices').children
+    .find(n=>prompt.replaceAll('______',n.textContent)!==firstLine);
+  wrongChoice.onclick();
+  assert.equal(focused,find(n=>n.className==='answer'));
+  assert.equal(focused.tabindex,'-1');
+  assert.equal(focused.textContent.startsWith('La parola'),true);
+  action('Avanti');
+  assert.equal(focused,find(n=>n.className==='question'));
+
+  while (find(n=>n.className==='choices')) {
+    find(n=>n.className==='choices').children[0].onclick();
+    assert.equal(focused,find(n=>n.className==='answer'));
+    find(n=>n.className==='primary').onclick();
+  }
+  assert.match(focused.textContent,/^Risposte corrette/);
+  action('Ripassa gli errori');
+  assert.equal(focused,find(n=>n.className==='question'));
 });
