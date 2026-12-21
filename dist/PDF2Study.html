@@ -913,8 +913,8 @@ function summaryView() {
   select.onchange = () => {
     size = Number(select.value);
     material.summary = study(pages,size).summary;
-    render();
-  };
+    render('select');
+};
   work.append(row(element('h3','Passaggi chiave'),select),...material.summary.map(extract));
 }
 function mapView() {
@@ -1001,12 +1001,12 @@ function render(focusSelector) {
   else if (mode===4) mapView();
   else practice();
   if (focusSelector) {
-    const target = work.querySelector(focusSelector);
-    if (target) {
-      target.setAttribute('tabindex','-1');
-      target.focus();
-    }
+  const target = work.querySelector(focusSelector);
+  if (target) {
+    target.setAttribute('tabindex','-1');
+    target.focus();
   }
+}
 }
 function saveNotes() {
   const lines=[$('title').textContent,'','SINTESI',...material.summary.map(s=>'['+source(s)+'] '+s.text),
