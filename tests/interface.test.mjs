@@ -115,6 +115,54 @@ test('quiz preserves keyboard position after answers, advancement, and retry',()
   action('Ripassa gli errori');
   assert.equal(focused,find(n=>n.className==='question'));
 });
+
+test('quiz answer cues identify wrong and correct choices in text and accessible names',()=>{
+  get('sample').onclick();
+  const firstLine = (() => {
+    select(0);
+    return find(n=>n.tag==='p').textContent.toLowerCase();
+  })();
+  select(2);
+  const prompt = find(n=>n.className==='question').textContent.toLowerCase();
+  const choices = find(n=>n.className==='choices').children;
+  const wrong = choices.find(n=>prompt.replaceAll('______',n.textContent)!==firstLine);
+  const correct = choices.find(n=>prompt.replaceAll('______',n.textContent)===firstLine);
+
+  assert.ok(choices.every(choice=>choice.children.length===0));
+  wrong.onclick();
+  const revealed = find(n=>n.className==='choices').children;
+  const wrongAfter = revealed.find(n=>n.textContent===wrong.textContent);
+  const correctAfter = revealed.find(n=>n.textContent===correct.textContent);
+  assert.equal(wrongAfter.className,'bad');
+  assert.equal(wrongAfter.children[0].textContent,'La tua risposta è errata');
+  assert.equal(wrongAfter['aria-label'],`${wrongAfter.textContent}. La tua risposta è errata`);
+  assert.equal(correctAfter.className,'good');
+  assert.equal(correctAfter.children[0].textContent,'Risposta corretta');
+  assert.equal(correctAfter['aria-label'],`${correctAfter.textContent}. Risposta corretta`);
+  assert.equal(focused,find(n=>n.className==='answer'));
+});
+
+test('correct quiz choice gets one combined cue without duplicate labels',()=>{
+  get('sample').onclick();
+  const firstLine = (() => {
+    select(0);
+    return find(n=>n.tag==='p').textContent.toLowerCase();
+  })();
+  select(2);
+  const prompt = find(n=>n.className==='question').textContent.toLowerCase();
+  const choices = find(n=>n.className==='choices').children;
+  const correct = choices.find(n=>prompt.replaceAll('______',n.textContent)===firstLine);
+
+  correct.onclick();
+  const correctAfter = find(n=>n.className==='choices').children
+    .find(n=>n.textContent===correct.textContent);
+  assert.equal(correctAfter.className,'good');
+  assert.equal(correctAfter.children.length,1);
+  assert.equal(correctAfter.children[0].textContent,'La tua risposta è corretta');
+  assert.equal(correctAfter['aria-label'],`${correctAfter.textContent}. La tua risposta è corretta`);
+  assert.equal(find(n=>n.className==='choices').children.filter(choice=>choice.children.length>0).length,1);
+  assert.equal(focused,find(n=>n.className==='answer'));
+});
 for (const [mode,reveal,answer] of [[1,'Scopri la risposta','label'],[3,'Confronta con il testo','extract']]) {
   test(`${reveal} keeps focus through rating, results, retry and restart`,()=>{
     get('sample').onclick();

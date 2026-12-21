@@ -70,6 +70,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:white}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .choices button{overflow-wrap:anywhere}
 .choices button:disabled{opacity:1}
+.choice-cue{display:block;margin-top:3px;font-size:.82em;font-weight:750;letter-spacing:.01em}
 .good{color:#12624d;background:#e1f7e9;border-color:#94d1bb}
 .bad{color:#9e2922;background:#fff0eb;border-color:#e7a898}
 progress{width:100%;accent-color:var(--blue);height:9px;margin:16px 0}
@@ -989,8 +990,17 @@ function practice() {
       const choice = button(word,()=>{s.guess=word;render('.answer');});
       if (s.guess) {
         choice.disabled = true;
-        if (word===item.key) choice.className = 'good';
-        else if (word===s.guess) choice.className = 'bad';
+        const selected = word===s.guess;
+        const correct = word===item.key;
+        if (correct) choice.className = 'good';
+        else if (selected) choice.className = 'bad';
+        if (selected || correct) {
+          const cue = selected
+            ? correct ? 'La tua risposta è corretta' : 'La tua risposta è errata'
+            : 'Risposta corretta';
+          choice.append(element('span',cue,'choice-cue'));
+          choice.setAttribute('aria-label',`${word}. ${cue}`);
+        }
       }
       box.append(choice);
     }
