@@ -20,7 +20,62 @@ function splitText(text) {
     .flatMap(block => Array.from(segments.segment(block.replace(/\s+/g,' ')), s => s.segment.trim()));
 }
 
+// Only reorder a regular row-major layout with a shared gutter and wrapped prose.
+function splitColumns(items) {
+  const rows = [];
+  for (const item of items) {
+    if (!item.str.trim()) continue;
+    const [, b, c, , x, y] = item.transform;
+    if (b || c || (item.dir && item.dir !== 'ltr')) return;
+    const row = rows.at(-1);
+    if (row && Math.abs(y-row.y) <= row.h*.35) {
+      if (x < row.items.at(-1).transform[4]) return;
+      row.items.push(item);
+    } else {
+      if (row && y >= row.y) return;
+      rows.push({y,h:Math.max(1,item.height),items:[item]});
+    }
+  }
+  if (rows.length < 2) return;
+
+  const columns = [[],[]];
+  let starts, leftEdge = -Infinity, rightEdge = Infinity;
+  for (const {h,items} of rows) {
+    let split;
+    for (let i = 1; i < items.length; i++) {
+      const prev = items[i-1];
+      if (items[i].transform[4]-prev.transform[4]-prev.width >= 4*h) {
+        if (split !== undefined) return;
+        split = i;
+      }
+    }
+    if (split === undefined) return;
+    const x = [items[0].transform[4],items[split].transform[4]];
+    starts ??= x;
+    if (x.some((pos,i)=>Math.abs(pos-starts[i]) > h)) return;
+    const left = items.slice(0,split);
+    for (const item of left) leftEdge = Math.max(leftEdge,item.transform[4]+item.width);
+    rightEdge = Math.min(rightEdge,x[1]);
+    if (rightEdge-leftEdge < 4*h) return;
+    columns[0].push(left);
+    columns[1].push(items.slice(split));
+  }
+  // A repeated gap may also be a table. Look for a wrap in each column.
+  for (const column of columns) {
+    if (!/^\p{Lu}/u.test(column[0][0].str.trim()) ||
+        /[.!?]$/u.test(column[0].at(-1).str.trim()) ||
+        !/^\p{Ll}/u.test(column[1][0].str.trim()) ||
+        !/[.!?]$/u.test(column.at(-1).at(-1).str.trim())) return;
+  }
+  return columns.map(column=>column.flat());
+}
+
 export function readLines(items) {
+  const columns = splitColumns(items);
+  return columns ? columns.map(joinRuns).join('\n\n') : joinRuns(items);
+}
+
+function joinRuns(items) {
   let prev, result = '';
   for (const item of items) {
     if (!item.str) continue;

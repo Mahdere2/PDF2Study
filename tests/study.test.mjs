@@ -16,6 +16,33 @@ test('PDF text runs are reassembled without separating syllables',()=>{
   const run = (str,x,y,width)=>({str,transform:[1,0,0,1,x,y],width,height:10});
   assert.equal(readLines([run('Luce',0,50,24),run('sola-',28,50,25),run('re',0,38,10)]),'Luce solare');
 });
+const run = (str,x,y,width,extra={})=>({str,transform:[12,0,0,12,x,y],width,height:12,...extra});
+const columnRuns = [
+  run('La luce alimenta',40,720,90),run('Le radici assorbono',320,720,108),
+  run('la fotosintesi delle foglie.',40,706,125),run('acqua dal terreno.',320,706,95)
+];
+const columnText = 'La luce alimenta\nla fotosintesi delle foglie.\n\nLe radici assorbono\nacqua dal terreno.';
+test('row-major two-column runs retain both paragraphs and their source page',()=>{
+  const text = readLines(columnRuns);
+  assert.equal(text,columnText);
+  assert.deepEqual(study([{text,page:4}]).summary.map(x=>[x.text,x.page]),[
+    ['La luce alimenta la fotosintesi delle foglie.',4],
+    ['Le radici assorbono acqua dal terreno.',4]
+  ]);
+});
+test('one-off wide spaces and ambiguous layouts keep the original order',()=>{
+  const ledger = [run('Materia',40,720,50),run('Valutazione',320,720,72),
+    run('Fisica',40,706,38),run('Ottimo',320,706,42)];
+  assert.equal(readLines(ledger),'Materia Valutazione\nFisica Ottimo');
+  const columnMajor = [columnRuns[0],columnRuns[2],columnRuns[1],columnRuns[3]];
+  assert.equal(readLines(columnMajor),columnText.replace('\n\n','\n'));
+  assert.equal(readLines([run('Appunti di botanica',40,754,130),...columnRuns]),
+    'Appunti di botanica\n\nLa luce alimenta Le radici assorbono\nla fotosintesi delle foglie. acqua dal terreno.');
+  assert.equal(readLines([run('Una colonna del testo',40,720,115),run('resta in ordine.',320,720,80),
+    run('Il paragrafo continua.',40,706,125)]),'Una colonna del testo resta in ordine.\nIl paragrafo continua.');
+  assert.equal(readLines([...columnRuns.slice(0,2),...columnRuns.slice(2,3),
+    run('acqua dal terreno.',380,706,95)]),'La luce alimenta Le radici assorbono\nla fotosintesi delle foglie. acqua dal terreno.');
+});
 test('summary covers both pages and retains original order',()=>{
   const {summary}=study(pages,2);
   assert.deepEqual(summary.map(s=>s.page),[1,2]);
@@ -69,7 +96,8 @@ function pdf(lines) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
   ];
   for (const text of lines) {
-    const ops = 'BT /F1 12 Tf 25 720 Td ('+text+') Tj ET';
+    const runs = Array.isArray(text) ? text : [[text,25,720]];
+    const ops = runs.map(([str,x,y])=>'BT /F1 12 Tf '+x+' '+y+' Td ('+str+') Tj ET').join('\n');
     objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(objects.length+2)+' 0 R >>');
     objects.push('<< /Length '+ops.length+' >>\nstream\n'+ops+'\nendstream');
   }
@@ -90,6 +118,11 @@ test('real two-page PDF extraction preserves page references',async()=>{
   assert.deepEqual(progress,[[1,2],[2,2]]);
   assert.deepEqual(result,lines.map((text,i)=>({text,page:i+1})));
   assert.equal(study(result).quiz.length,2);
+});
+test('real row-major PDF columns stay separate and retain their page number',async()=>{
+  const fixtures = columnRuns.map(({str,transform})=>[str,transform[4],transform[5]]);
+  const result = await readPdf(pdfjs,pdf(['Il documento contiene appunti di botanica.',fixtures]));
+  assert.deepEqual(result[1],{text:columnText,page:2});
 });
 test('empty PDF text layer suggests OCR',async()=>{
   await assert.rejects(readPdf(pdfjs,pdf([''])),/OCR/);

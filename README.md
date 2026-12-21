@@ -24,13 +24,15 @@ Il file contiene anche il lettore PDF. Funziona offline, senza account, chiavi A
 | Orale | Propone due termini da collegare a voce e mostra l’estratto per l’autovalutazione. |
 | Mappa | Raggruppa termini presenti nella stessa frase. Apri un gruppo per leggere la fonte. |
 
-**Limiti della versione web** — L’app legge fino a 20 MB, 120 pagine e 500.000 caratteri. Non esegue OCR. Per le scansioni, riconosci prima il testo con uno strumento dedicato. L’ordine di lettura di tabelle e pagine su più colonne può essere impreciso. I numeri di pagina seguono il file PDF, inclusa l’eventuale copertina. Testi molto brevi possono offrire solo flashcard. La mappa mostra co-occorrenze e l’orale richiede autovalutazione.
+**Limiti della versione web** — L’app legge fino a 20 MB, 120 pagine e 500.000 caratteri. Non esegue OCR. Per le scansioni, riconosci prima il testo con uno strumento dedicato. L’app riordina due colonne di prosa quando le righe e lo spazio fra le colonne sono regolari. Tabelle, intestazioni a tutta larghezza e impaginazioni irregolari possono conservare l’ordine originale del PDF, che può essere impreciso. I numeri di pagina seguono il file PDF, inclusa l’eventuale copertina. Testi molto brevi possono offrire solo flashcard. La mappa mostra co-occorrenze e l’orale richiede autovalutazione.
 
 ## English guide
 
 PDF2Study is a small, offline study aid with an Italian interface. It runs from a single HTML file. [Try the web app](https://pdf2study.fitpier2.chatgpt.site) or download the [standalone build](https://github.com/uhfra/PDF2Study/raw/refs/heads/main/dist/PDF2Study.html), open it in a recent desktop browser and try the built-in photosynthesis lesson.
 
 The app extracts sentences using PDF.js and the browser’s Italian sentence segmenter. It ranks them using document frequency and length, selects passages from different pages, then restores source order. The same source passages support fill-in-the-blank cards, vocabulary quizzes, oral prompts and word associations. Answers in a quiz refer to the wording of the original text. The tool does not verify facts, infer causal relationships or grade spoken answers.
+
+Two aligned columns of wrapped prose are read down the left column first. Tables, full-width headings and irregular layouts can retain the PDF’s original item order, so check the extracted passages against the source.
 
 ### Use the study engine in your project
 
