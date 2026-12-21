@@ -137,7 +137,7 @@ function practice() {
   }
   const restart = deck => {
     sessions[mode] = session(shuffle(deck));
-    render(quiz ? '.question' : undefined);
+    render('.question');
   };
   if (s.index===count) {
     work.append(element('h3',`${quiz?'Risposte corrette':'Carte apprese'} · ${count-s.wrong.length} su ${count}`),
@@ -153,7 +153,7 @@ function practice() {
     s.index++;
     s.guess = null;
     s.shown = false;
-    render(quiz ? (s.index===count ? 'h3' : '.question') : undefined);
+    render(s.index===count ? 'h3' : '.question');
   };
   const progress = element('progress');
   progress.max = count;
@@ -184,7 +184,10 @@ function practice() {
         extract(item),button(s.index+1===count?'Vedi risultato':'Avanti',()=>advance(ok),'primary'));
     }
   } else if (!s.shown) {
-    work.append(button(oral?'Confronta con il testo':'Scopri la risposta',()=>{s.shown=true;render();},'primary'));
+    work.append(button(oral?'Confronta con il testo':'Scopri la risposta',()=>{
+      s.shown=true;
+      render(oral ? '.extract' : '.label');
+    },'primary'));
   } else {
     if (!oral) work.append(element('strong',item.answer,'label'));
     work.append(extract(item), row(button('Da ripassare',()=>advance(false)),button('La so',()=>advance(true),'primary')));
