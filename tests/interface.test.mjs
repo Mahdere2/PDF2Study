@@ -24,6 +24,7 @@ const get = id=>nodes.get(id);
 globalThis.document = {createElement:tag=>new NodeDouble(tag),getElementById:get};
 globalThis.window = {addEventListener(){},scrollTo(){}};
 await import('../src/app.mjs');
+const {editor}=await import('../src/editor.mjs');
 
 const find = predicate=>get('work').all().find(predicate);
 const action = label=>find(n=>n.textContent===label).onclick();
@@ -138,3 +139,33 @@ test('summary selector preserves keyboard focus after changing length',()=>{
   assert.equal(selector.tabindex,undefined);
   assert.ok(selector.children.find(n=>n.value===10).selected);
 });
+
+test('review can restore all excluded cards without losing edits or bypassing validation',()=>{
+  for (const en of [false,true]) {
+    const root=new NodeDouble('div');
+    const cards=[{prompt:'Question one',answer:'Answer one',page:1,text:'Source one'},
+      {prompt:'Question two',answer:'Answer two',page:2,text:'Source two'}];
+    editor(root,cards,en);
+    const all=()=>root.all();
+    const boxes=all().filter(n=>n.tag==='input');
+    const fields=all().filter(n=>n.tag==='textarea');
+    const downloads=all().filter(n=>n.tag==='button' && (n.textContent==='JSON'||n.textContent===(en?'Download TSV':'Scarica TSV')));
+    fields[0].value='Edited question'; fields[0].oninput();
+    fields[3].value=' '; fields[3].oninput();
+    for (const box of boxes) {box.checked=false; box.onchange();}
+    const selectAll=all().find(n=>n.textContent===(en?'Select all':'Seleziona tutte'));
+    const notice=all().find(n=>n.children.includes(selectAll));
+    assert.equal(notice.hidden,false);
+    assert.ok(downloads.every(button=>button.disabled));
+    selectAll.onclick();
+    assert.equal(notice.hidden,true);
+    assert.equal(focused,boxes[0]);
+    assert.ok(boxes.every(box=>box.checked));
+    assert.equal(fields[0].value,'Edited question');
+    assert.equal(fields[3].value,' ');
+    assert.ok(downloads.every(button=>button.disabled));
+    fields[3].value='Restored answer'; fields[3].oninput();
+    assert.ok(downloads.every(button=>!button.disabled));
+  }
+});
+

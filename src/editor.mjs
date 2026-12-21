@@ -33,13 +33,23 @@ export function editor(root,cards,en=false) {
     'Modifica le carte da esportare. TSV contiene fronte e retro, JSON include anche la fonte. Il ripasso originale rimane invariato.',
     'Edit or exclude draft cards before export. TSV contains the front and back. JSON also preserves the source and page number.'
   ));
-  root.replaceChildren(bar,help);
+  const empty=el('div','hint');
+  empty.setAttribute('role','status');
+  const selectAll=el('button','',msg('Seleziona tutte','Select all'));
+  empty.append(el('span','',msg('Nessuna carta selezionata. ','No cards selected. ')),selectAll);
+  const selections=[];
+  root.replaceChildren(bar,help,empty);
   const refresh=()=>{
     const missing=review.invalidIndex;
     count.textContent=missing>=0 ? msg('Completa la carta ','Complete card ')+(missing+1)
       : review.count+' / '+cards.length+msg(' selezionate',' selected');
     count.className=missing>=0?'error':'';
     tsv.disabled=json.disabled=!review.count||missing>=0;
+    empty.hidden=review.count>0||cards.length===0;
+  };
+  selectAll.onclick=()=>{
+    for (const {include,sync} of selections) { include.checked=true; sync(); }
+    selections[0]?.include.focus();
   };
   json.onclick=()=>downloadText('PDF2Study.json',JSON.stringify(review.result(),null,2),'application/json');
   tsv.onclick=()=>{
@@ -83,6 +93,7 @@ export function editor(root,cards,en=false) {
       refresh();
     };
     include.onchange=sync;
+    selections.push({include,sync});
     restore.onclick=()=>{
       review.reset(index);
       include.checked=true;
@@ -98,3 +109,4 @@ export function editor(root,cards,en=false) {
   refresh();
   return review;
 }
+
